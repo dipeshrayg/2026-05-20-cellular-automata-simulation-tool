@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cellular Automata Simulation Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Segoe UI', sans-serif;
+            color: #cddc39;
+        }
+
+        header {
+            background-color: #1e1e1e;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid #cddc39;
+        }
+
+        main {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        canvas {
+            background-color: #212121;
+            border: 1px solid #cddc39;
+            margin-top: 20px;
+        }
+
+        #architecture-diagram {
+            display: block;
+            margin: 0 auto;
+        }
+
+        .button {
+            background-color: #cddc39;
+            color: #121212;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        .button:hover {
+            background-color: #afb42b;
+            transform: scale(1.05);
+        }
+
+        .button:disabled {
+            background-color: #888;
+            cursor: not-allowed;
+        }
+
+        #codespaces-link {
+            text-decoration: none;
+            color: #000;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        td, th {
+            border: 1px solid #cddc39;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #212121;
+            color: #cddc39;
+        }
+
+        .tooltip {
+            color: #cddc39;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Cellular Automata Simulation Tool</h1>
+        <p>A robust Python tool for visualizing and simulating cellular automata patterns with diverse rules.</p>
+    </header>
+    <main>
+        <section class="section">
+            <h2>Project Architecture</h2>
+            <p>Below is the architecture diagram of the tool:</p>
+            <img id="architecture-diagram" src="architecture-diagram.svg" alt="Architecture Diagram" width="100%">
+        </section>
+
+        <section class="section">
+            <h2>Sample Cellular Automata Patterns</h2>
+            <p>Here are some sample patterns:</p>
+            <canvas id="sample-patterns" width="800" height="400"></canvas>
+        </section>
+
+        <section class="section">
+            <h2>Core Algorithm Explanation</h2>
+            <p>The cellular automata evolution algorithm is demonstrated below:</p>
+            <canvas id="algorithm-demo" width="800" height="400"></canvas>
+        </section>
+
+        <section class="section">
+            <h2>Interactive Simulation Demo</h2>
+            <label for="grid_size">Grid Size:</label>
+            <input type="number" id="grid_size" min="10" max="100" value="50" aria-describedby="grid_size_error">
+            <span id="grid_size_error" style="color:red; display:none;">Invalid grid size! Please enter a number between 10 and 100.</span>
+            <br>
+            <label for="neighborhood_type">Neighborhood Type:</label>
+            <select id="neighborhood_type">
+                <option value="moore">Moore</option>
+                <option value="von_neumann">Von Neumann</option>
+            </select>
+            <div id="neighborhood_tooltip" class="tooltip">Choose "Moore" for 8 neighbors or "Von Neumann" for 4 neighbors.</div>
+            <br>
+            <button id="run_simulation" class="button">Run Simulation</button>
+            <button id="reset_simulation" class="button">Reset Simulation</button>
+            <canvas id="simulation" width="800" height="400"></canvas>
+        </section>
+
+        <section class="section">
+            <h2>Get Started</h2>
+            <p>Run the project directly in your browser:</p>
+            <button class="button">
+                <a id="codespaces-link" href="https://github.com/codespaces/new" target="_blank">Run in Codespaces</a>
+            </button>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const simulationCanvas = document.getElementById("simulation");
+            const simulationCtx = simulationCanvas.getContext("2d");
+            const gridSizeInput = document.getElementById("grid_size");
+            const neighborhoodTypeSelect = document.getElementById("neighborhood_type");
+            const runButton = document.getElementById("run_simulation");
+            const resetButton = document.getElementById("reset_simulation");
+            const gridSizeError = document.getElementById("grid_size_error");
+            const neighborhoodTooltip = document.getElementById("neighborhood_tooltip");
+
+            let gridSize = parseInt(gridSizeInput.value);
+            let grid = [];
+            let isRunning = false;
+
+            function initializeGrid(size) {
+                grid = new Array(size).fill(null).map(() => new Array(size).fill(0));
+                for (let i = 0; i < size; i++) {
+                    for (let j = 0; j < size; j++) {
+                        grid[i][j] = Math.random() > 0.5 ? 1 : 0;
+                    }
+                }
+            }
+
+            function drawGrid() {
+                const cellSize = simulationCanvas.width / gridSize;
+                simulationCanvas.width = simulationCanvas.width; // Clear canvas using resizing
+                for (let i = 0; i < gridSize; i++) {
+                    for (let j = 0; j < gridSize; j++) {
+                        simulationCtx.fillStyle = grid[i][j] === 1 ? "#cddc39" : "#222";
+                        simulationCtx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+
+            function applyRules() {
+                const newGrid = grid.map(arr => arr.slice());
+                const neighborhoodType = neighborhoodTypeSelect.value;
+                const directions = neighborhoodType === "moore" ? 
+                    [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]] : 
+                    [[-1, 0], [0, -1], [0, 1], [1, 0]];
+
+                for (let i = 0; i < gridSize; i++) {
+                    for (let j = 0; j < gridSize; j++) {
+                        let liveNeighbors = 0;
+                        directions.forEach(([di, dj]) => {
+                            const ni = i + di;
+                            const nj = j + dj;
+                            if (ni >= 0 && ni < gridSize && nj >= 0 && nj < gridSize) {
+                                liveNeighbors += grid[ni][nj];
+                            }
+                        });
+
+                        if (grid[i][j] === 1 && (liveNeighbors < 2 || liveNeighbors > 3)) {
+                            newGrid[i][j] = 0;
+                        } else if (grid[i][j] === 0 && liveNeighbors === 3) {
+                            newGrid[i][j] = 1;
+                        }
+                    }
+                }
+                grid = newGrid;
+            }
+
+            function startSimulation() {
+                stopSimulation(); // Ensure clean start
+                initializeGrid(gridSize);
+                isRunning = true;
+                function stepSimulation() {
+                    if (!isRunning) return;
+                    applyRules();
+                    drawGrid();
+                    requestAnimationFrame(stepSimulation);
+                }
+                stepSimulation();
+            }
+
+            function stopSimulation() {
+                isRunning = false;
+            }
+
+            function resetSimulation() {
+                stopSimulation();
+                simulationCtx.fillStyle = "#222";
+                simulationCtx.fillRect(0, 0, simulationCanvas.width, simulationCanvas.height);
+            }
+
+            function validateGridSizeInput() {
+                gridSize = parseInt(gridSizeInput.value);
+                if (isNaN(gridSize) || gridSize < 10 || gridSize > 100) {
+                    gridSizeError.style.display = 'inline';
+                    runButton.disabled = true;
+                } else {
+                    gridSizeError.style.display = 'none';
+                    runButton.disabled = false;
+                }
+            }
+
+            function updateNeighborhoodTooltip() {
+                const neighborhoodType = neighborhoodTypeSelect.value;
+                neighborhoodTooltip.style.display = 'inline';
+                neighborhoodTooltip.textContent = neighborhoodType === "moore" ? 
+                    "The Moore neighborhood considers 8 surrounding cells." : 
+                    "The Von Neumann neighborhood considers 4 surrounding cells.";
+            }
+
+            function debounce(func, timeout = 300) {
+                let timer;
+                return (...args) => {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => func.apply(this, args), timeout);
+                };
+            }
+
+            gridSizeInput.addEventListener("input", debounce(validateGridSizeInput));
+            neighborhoodTypeSelect.addEventListener("change", debounce(updateNeighborhoodTooltip));
+
+            runButton.addEventListener("click", startSimulation);
+            resetButton.addEventListener("click", resetSimulation);
+
+            validateGridSizeInput();
+            updateNeighborhoodTooltip();
+        });
+    </script>
+</body>
+</html>
